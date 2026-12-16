@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en-us">
+
+<head>
+    <base href="https://cdn.jsdelivr.net/gh/aukak/hollow-knight@2fc2e7149f0d5b2609b135ab48f00fd973930635/">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hollow Knight | Persistent Web Launcher v31</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #0b0e14;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #f8fafc;
+        }
+
+        #unity-container {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        /* Top-Right Floating Save & Mod Bar */
+        #save-toolbar {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 99999;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 6px 10px;
+            border-radius: 8px;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(6px);
+        }
+
+        #save-toolbar button {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            padding: 5px 9px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        #save-toolbar button:hover {
+            background: #334155;
+        }
+
+        #save-badge {
+            font-size: 11px;
+            padding: 3px 7px;
+            border-radius: 4px;
+            background: #064e3b;
+            color: #6ee7b7;
+            border: 1px solid #10b981;
+            white-space: nowrap;
+        }
+
+        #save-badge.warn {
+            background: #78350f;
+            color: #fde68a;
+            border-color: #f59e0b;
+        }
+
+        #save-badge.linked {
+            background: #1e3a8a;
+            color: #93c5fd;
+            border-color: #3b82f6;
+        }
+
+        /* Copy/Paste Save Code Modal */
+        #hk-code-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 460px;
+            max-width: calc(100vw - 24px);
+            z-index: 100001;
+            background: rgba(15, 23, 42, 0.98);
+            border: 1px solid #38bdf8;
+            border-radius: 12px;
+            padding: 16px;
+            display: none;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+        }
+
+        #hk-code-modal h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #38bdf8;
+        }
+
+        #hk-code-textarea {
+            width: 100%;
+            height: 120px;
+            background: #090d16;
+            color: #a7f3d0;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 11px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        /* Mod Panel */
+        #hk-mod-panel {
+            position: fixed;
+            top: 52px;
+            right: 10px;
+            width: 360px;
+            max-width: calc(100vw - 20px);
+            z-index: 99999;
+            background: rgba(15, 23, 42, 0.97);
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 13px;
+            display: none;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        #hk-mod-panel h3 {
+            margin: 0 0 8px 0;
+            font-size: 12px;
+            color: #38bdf8;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .hk-mod-sec {
+            margin-bottom: 14px;
+        }
+
+        .hk-mod-btn {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            padding: 6px 9px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 2px;
+        }
+
+        .hk-mod-btn:hover {
+            background: #334155;
+        }
+
+        .hk-god-btn {
+            background: linear-gradient(135deg, #4c1d95, #be185d);
+            border: 1px solid #f472b6;
+            font-weight: bold;
+            width: 100%;
+            padding: 8px;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .hk-pantheon-btn {
+            background: linear-gradient(135deg, #92400e, #b45309);
+            border: 1px solid #fbbf24;
+            font-weight: bold;
+            width: 100%;
+            padding: 7px;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .hk-cheat-btn {
+            background: #2e1065;
+            border-color: #9333ea;
+        }
+
+        .hk-reboot-btn {
+            background: #065f46;
+            border-color: #10b981;
+            font-weight: bold;
+            width: 100%;
+            padding: 8px;
+            margin-top: 6px;
+        }
+
+        .hk-danger-btn {
+            background: #450a0a;
+            border-color: #ef4444;
+        }
+
+        #hk-timer-hud {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            z-index: 99998;
+            background: rgba(10, 12, 20, 0.8);
+            color: #4ade80;
+            font-family: monospace;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            pointer-events: none;
+            display: none;
+        }
+
+        .hk-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .hk-input {
+            background: #0f172a;
+            color: #fff;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 4px 6px;
+            width: 65px;
+        }
+
+        /* Custom Toast Message Box */
+        #hk-toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100002;
+            background: rgba(15, 23, 42, 0.96);
+            color: #f8fafc;
+            border: 1px solid #38bdf8;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loading-text" style="color: white; font-size: 36px; text-align: center; margin-top: 18vh;">
+        LOADING HOLLOW KNIGHT...
+    </div>
+
+    <div id="hk-timer-hud">00:00.00</div>
+    <div id="hk-toast"></div>
+
+    <!-- Copy/Paste Save Code Modal -->
+    <div id="hk-code-modal">
+        <h3>📋 Save Code Backup (Works Even When Downloads Are Blocked!)</h3>
+        <p style="font-size:11px; color:#94a3b8; margin:0 0 8px 0;">
+            1. Rest at a bench in-game, then click <strong>Generate Save Code</strong> &amp; <strong>Copy</strong> (paste it into a Google Doc or Keep note).<br>
+            2. Next time, paste your code here and click <strong>Load Save Code</strong>!
+        </p>
+        <textarea id="hk-code-textarea" placeholder="Click 'Generate Save Code' to export, or paste a saved code here to load..."></textarea>
+        <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+            <button class="hk-mod-btn" style="background:#0369a1; border-color:#38bdf8;" onclick="generateTextSaveCode()">📤 Generate Save Code</button>
+            <button class="hk-mod-btn" onclick="copyTextSaveCode()">📋 Copy to Clipboard</button>
+            <button class="hk-mod-btn" style="background:#065f46; border-color:#10b981;" onclick="loadTextSaveCode()">📥 Load Save Code</button>
+            <button class="hk-mod-btn hk-danger-btn" style="margin-left:auto;" onclick="document.getElementById('hk-code-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <!-- Top-Right Toolbar -->
+    <div id="save-toolbar">
+        <div id="save-controls" style="display: flex; gap: 6px; align-items: center;">
+            <span id="save-badge" title="Save storage status">Checking storage...</span>
+            <button onclick="openSaveCodeModal()" style="background:#0369a1; border-color:#38bdf8; font-weight:bold;" title="Copy or paste your save as text (works inside sandboxed HTML viewers!)">📋 Save/Load Code</button>
+            <button onclick="exportUnitySave()" title="Download .json save backup file">⬇️ File</button>
+            <button onclick="document.getElementById('saveInput').click()" title="Load .json save backup file">⬆️ File</button>
+            <button id="hk-mod-toggle" title="Open/Close Mod Menu (M)">⚔️ Mods (M)</button>
+        </div>
+        <button id="fullscreen-btn" onclick="toggleHKFullscreen()" title="Toggle Fullscreen">⛶</button>
+        <button id="toggle-bar-btn" onclick="toggleSaveBar()" title="Hide/Show Toolbar">👁️</button>
+        <input type="file" id="saveInput" accept=".json,.txt" style="display:none" onchange="importUnitySave(event)">
+    </div>
+
+    <!-- Full Mod Menu -->
+    <div id="hk-mod-panel">
+        <!-- 1. PERSISTENT SAVE GUARD -->
+        <div class="hk-mod-sec">
+            <h3 style="color:#34d399;">🛡️ Save &amp; Backup Manager</h3>
+            <div id="origin-warning" style="font-size:11px; color:#fde68a; background:#451a03; border:1px solid #f59e0b; padding:6px 8px; border-radius:5px; margin-bottom:6px; display:none;">
+                💡 <strong>Inside HTML Viewer:</strong> File downloads can be blocked by the viewer sandbox. Use <strong>📋 Save/Load Code</strong> above to copy your save text into a Google Doc / Keep note!
+            </div>
+            <button class="hk-mod-btn" style="background:#0369a1; border-color:#38bdf8;" onclick="openSaveCodeModal()">📋 Copy/Paste Save Code</button>
+            <button class="hk-mod-btn" onclick="inspectHKSave()">🔍 Check Save Stats</button>
+            <button class="hk-mod-btn" onclick="manualSaveNow()">💾 Sync Storage</button>
+            <button class="hk-mod-btn hk-danger-btn" onclick="deleteCorruptedSlot1()">🗑️ Wipe Slot 1</button>
+            <div id="hk-save-status" style="margin-top:6px; font-size:11px; color:#4ade80; white-space:pre-wrap;"></div>
+        </div>
+
+        <!-- 2. MASTER UNLOCKS -->
+        <div class="hk-mod-sec">
+            <h3 style="color:#f472b6;">🌟 Master Unlocks &amp; Godhome</h3>
+            <button class="hk-mod-btn hk-god-btn" onclick="unlockEverything()">👑 UNLOCK EVERYTHING IN THE GAME</button>
+            <button class="hk-mod-btn hk-pantheon-btn" onclick="unlockGameModes()">⚡ UNLOCK GODSEEKER &amp; STEEL SOUL MODES</button>
+            <button class="hk-mod-btn hk-pantheon-btn" onclick="convertSlot1ToGodseeker()">🏛️ TURN SLOT 1 INTO GODSEEKER + P1–P5</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="skipDreamersAndCutscenes()">👁️ Break All 3 Dreamers (Skip Cutscenes)</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="cheatMovementAndSpells()">🪽 All Movement + Shade Spells</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="unlockAllCharms()">✨ All 40 Charms + 11 Notches</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="cheatMapsAndStags()">🗺️ All Maps + Quill + Stags</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="cheatMaxStats()">🛡️ Max Masks (9) + Max SOUL</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="cheatNailUpgrade(21)">⚔️ Pure Nail (21 Dmg) + Arts</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="cheatNailUpgrade(250)">💥 Super Nail (250 Dmg)</button>
+            <button class="hk-mod-btn hk-cheat-btn" onclick="addHKGeo(99999)">💰 +99,999 Geo &amp; 3000 Essence</button>
+            <button class="hk-mod-btn hk-reboot-btn" onclick="rebootUnityInPlace()">🔄 Reboot Game (Apply Changes)</button>
+        </div>
+
+        <!-- 3. PERFORMANCE & TIMESCALE -->
+        <div class="hk-mod-sec">
+            <h3>⚡ Performance, Controls &amp; Speed</h3>
+            <div class="hk-row">
+                <span>Render Scale:</span>
+                <div>
+                    <button class="hk-mod-btn" onclick="setRenderScale(0.65)">65% (Low-RAM)</button>
+                    <button class="hk-mod-btn" onclick="setRenderScale(0.85)">85%</button>
+                    <button class="hk-mod-btn" onclick="setRenderScale(1.0)">100%</button>
+                </div>
+            </div>
+            <div class="hk-row">
+                <span>Speed: <strong id="hk-speed-val">1.0x</strong></span>
+                <div>
+                    <button class="hk-mod-btn" onclick="setHKSpeed(0.5)">0.5x</button>
+                    <button class="hk-mod-btn" onclick="setHKSpeed(1.0)">1.0x</button>
+                    <button class="hk-mod-btn" onclick="setHKSpeed(1.5)">1.5x</button>
+                    <button class="hk-mod-btn" onclick="setHKSpeed(2.0)">2.0x</button>
+                </div>
+            </div>
+            <div style="margin-top:8px;">
+                <button class="hk-mod-btn" style="width:100%; background:#0369a1; border-color:#38bdf8; font-weight:bold;" onclick="applyMyCustomControls(true)">🎮 Apply WASD/Space/Z/E/Q Controls</button>
+            </div>
+        </div>
+
+        <!-- 4. SPEEDRUN TIMER -->
+        <div class="hk-mod-sec">
+            <h3>⏱️ Speedrun Timer</h3>
+            <div class="hk-row">
+                <button class="hk-mod-btn" id="hk-t-toggle">Show/Hide</button>
+                <button class="hk-mod-btn" id="hk-t-start">Start/Pause (F8)</button>
+                <button class="hk-mod-btn" id="hk-t-reset">Reset (F9)</button>
+            </div>
+        </div>
+
+        <!-- 5. KEYBIND REMAPPER -->
+        <div class="hk-mod-sec">
+            <h3>⌨️ Quick Key Remapper</h3>
+            <div class="hk-row">
+                <span>Map</span>
+                <input class="hk-input" id="hk-bind-from" placeholder="e.g. z" maxlength="12">
+                <span>→</span>
+                <input class="hk-input" id="hk-bind-to" placeholder="e.g. j" maxlength="12">
+                <button class="hk-mod-btn" onclick="addKeyRemap()">Bind</button>
+            </div>
+            <div id="hk-bind-list" style="font-size:11px; color:#94a3b8; margin-top:4px;"></div>
+        </div>
+    </div>
+
+    <div hidden id="unity-container" class="unity-desktop">
+        <canvas id="unity-canvas"></canvas>
+        <div id="unity-loading-bar">
+            <div id="unity-logo"></div>
+            <div id="unity-progress-bar-empty">
+                <div id="unity-progress-bar-full"></div>
+            </div>
+        </div>
+        <div id="unity-mobile-warning">WebGL builds are not supported on mobile devices.</div>
+    </div>
+
+    <script>
+        function showToast(msg, duration = 3500) {
+            const toast = document.getElementById("hk-toast");
+            toast.textContent = msg;
+            toast.style.display = "block";
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => { toast.style.display = "none"; }, duration);
+        }
+
+        function safeStorageGet(k) {
+            try { return window.localStorage.getItem(k); } catch (e) { return null; }
+        }
+        function safeStorageSet(k, v) {
+            try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; }
+        }
+        function safeStorageRemove(k) {
+            try { window.localStorage.removeItem(k); } catch (e) {}
+        }
+
+        // Check sandbox/origin status safely without throwing SecurityError
+        (async function checkOriginPersistence() {
+            const badge = document.getElementById("save-badge");
+            const warnBox = document.getElementById("origin-warning");
+            let isSandboxed = false;
+            try {
+                isSandboxed = (window.location.protocol === "about:" || window.location.origin === "null" || window.self !== window.top);
+                void window.localStorage.length;
+            } catch (e) {
+                isSandboxed = true;
+            }
+
+            if (isSandboxed) {
+                badge.textContent = "⚠️ Sandbox Mode (Use Save Code)";
+                badge.classList.add("warn");
+                warnBox.style.display = "block";
+            } else {
+                if (navigator.storage && navigator.storage.persist) {
+                    try { await navigator.storage.persist(); } catch (e) {}
+                }
+                badge.textContent = "✅ Persistent Storage";
+            }
+        })();
+
+        const DB_NAME = "cachedb";
+        const STORE_NAME = "files";
+
+        function openCacheDB() {
+            return new Promise((resolve, reject) => {
+                try {
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        async function saveToCache(key, blob) {
+            try {
+                const db = await openCacheDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction(STORE_NAME, "readwrite");
+                    tx.objectStore(STORE_NAME).put(blob, key);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            } catch (e) {}
+        }
+
+        async function loadFromCache(key) {
+            try {
+                const db = await openCacheDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction(STORE_NAME, "readonly");
+                    const req = tx.objectStore(STORE_NAME).get(key);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+    </script>
+
+    <script>
+        var loadingText = document.querySelector("#loading-text");
+        let loadedBytes = 0;
+        let currentRenderScale = 0.75;
+        let activeUnityInstance = null;
+        let cachedDataBlob = null;
+        let cachedWasmBlob = null;
+
+        // === UNITY WEBGL CUTSCENE / VIDEO CRASH GUARD ===
+        (function installUnityCutsceneGuard() {
+            const origCreateElement = document.createElement.bind(document);
+            document.createElement = function(tagName, options) {
+                const el = origCreateElement(tagName, options);
+                if (typeof tagName === "string" && tagName.toLowerCase() === "video") {
+                    el.muted = true;
+                    el.playsInline = true;
+                    el.crossOrigin = "anonymous";
+
+                    const finishCutsceneCleanly = () => {
+                        try {
+                            Object.defineProperty(el, "duration", { get: () => 0.1, configurable: true });
+                            Object.defineProperty(el, "currentTime", { get: () => 0.1, set: () => {}, configurable: true });
+                            Object.defineProperty(el, "ended", { get: () => true, configurable: true });
+                            Object.defineProperty(el, "readyState", { get: () => 4, configurable: true });
+                        } catch (e) {}
+                        el.dispatchEvent(new Event("loadedmetadata"));
+                        el.dispatchEvent(new Event("canplay"));
+                        el.dispatchEvent(new Event("canplaythrough"));
+                        setTimeout(() => el.dispatchEvent(new Event("ended")), 50);
+                    };
+
+                    el.addEventListener("error", (e) => {
+                        e.stopImmediatePropagation();
+                        finishCutsceneCleanly();
+                    }, true);
+
+                    const origPlay = el.play ? el.play.bind(el) : null;
+                    el.play = function() {
+                        if (origPlay) {
+                            return origPlay().catch(() => {
+                                finishCutsceneCleanly();
+                                return Promise.resolve();
+                            });
+                        }
+                        finishCutsceneCleanly();
+                        return Promise.resolve();
+                    };
+
+                    setTimeout(() => {
+                        if (!el.ended && el.src) finishCutsceneCleanly();
+                    }, 2500);
+                }
+                return el;
+            };
+        })();
+
+        window.setRenderScale = function(scale) {
+            currentRenderScale = scale;
+            const canvas = document.querySelector("#unity-canvas");
+            if (canvas) {
+                canvas.width = Math.floor(window.innerWidth * currentRenderScale);
+                canvas.height = Math.floor(window.innerHeight * currentRenderScale);
+                canvas.style.width = window.innerWidth + "px";
+                canvas.style.height = window.innerHeight + "px";
+            }
+        };
+
+        async function fetchWithProgress(url) {
+            const response = await fetch(url);
+            const reader = response.body.getReader();
+            let chunks = [];
+            let received = 0;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                received += value.length;
+                loadedBytes += value.length;
+                chunks.push(value);
+                let mbDone = (loadedBytes / (1024 * 1024)).toFixed(2);
+                if (loadingText) loadingText.textContent = `LOADING... ${mbDone} MB / 912.81 MB`;
+            }
+            let fullBuffer = new Uint8Array(received);
+            let offset = 0;
+            for (let chunk of chunks) {
+                fullBuffer.set(chunk, offset);
+                offset += chunk.length;
+            }
+            return fullBuffer.buffer;
+        }
+
+        async function getMergedBlob(fileParts, cacheKey) {
+            const cached = await loadFromCache(cacheKey);
+            if (cached) return cached;
+            const buffers = await Promise.all(fileParts.map(part => fetchWithProgress(part)));
+            const mergedBlob = new Blob(buffers);
+            await saveToCache(cacheKey, mergedBlob);
+            return mergedBlob;
+        }
+
+        function getParts(file, start, end) {
+            let parts = [];
+            for (let i = start; i <= end; i++) parts.push(file + ".part" + i);
+            return parts;
+        }
+
+        async function writeDumpToIdbfs(dump) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const req = indexedDB.open("/idbfs");
+                    req.onupgradeneeded = (ev) => {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains("FILE_DATA")) db.createObjectStore("FILE_DATA");
+                    };
+                    req.onerror = () => reject(new Error("IndexedDB blocked in this sandbox."));
+                    req.onsuccess = (ev) => {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains("FILE_DATA")) {
+                            db.close();
+                            const v = db.version + 1;
+                            const req2 = indexedDB.open("/idbfs", v);
+                            req2.onupgradeneeded = (e2) => e2.target.result.createObjectStore("FILE_DATA");
+                            req2.onsuccess = (e2) => {
+                                const db2 = e2.target.result;
+                                const tx2 = db2.transaction("FILE_DATA", "readwrite");
+                                const st2 = tx2.objectStore("FILE_DATA");
+                                for (const [key, val] of Object.entries(dump)) {
+                                    st2.put({
+                                        timestamp: new Date(val.timestamp || Date.now()),
+                                        mode: val.mode || 33206,
+                                        contents: val.contents ? new Uint8Array(val.contents) : undefined
+                                    }, key);
+                                }
+                                tx2.oncomplete = () => resolve();
+                                tx2.onerror = () => reject(new Error("Failed writing save store."));
+                            };
+                            return;
+                        }
+                        const tx = db.transaction("FILE_DATA", "readwrite");
+                        const store = tx.objectStore("FILE_DATA");
+                        for (const [key, val] of Object.entries(dump)) {
+                            store.put({
+                                timestamp: new Date(val.timestamp || Date.now()),
+                                mode: val.mode || 33206,
+                                contents: val.contents ? new Uint8Array(val.contents) : undefined
+                            }, key);
+                        }
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(new Error("Failed writing save store."));
+                    };
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        function readDumpFromIdbfs() {
+            return new Promise((resolve, reject) => {
+                try {
+                    const req = indexedDB.open("/idbfs");
+                    req.onerror = () => reject(new Error("IndexedDB is blocked by this viewer sandbox."));
+                    req.onsuccess = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains("FILE_DATA")) {
+                            reject(new Error("No save found yet! Start Slot 1 and rest at a bench in-game first."));
+                            return;
+                        }
+                        const tx = db.transaction("FILE_DATA", "readonly");
+                        const store = tx.objectStore("FILE_DATA");
+                        const allKeys = store.getAllKeys();
+                        const allVals = store.getAll();
+                        tx.oncomplete = () => {
+                            if (!allKeys.result || allKeys.result.length === 0) {
+                                reject(new Error("Save database is empty! Rest at a bench in-game first."));
+                                return;
+                            }
+                            const dump = {};
+                            allKeys.result.forEach((key, i) => {
+                                const val = allVals.result[i];
+                                dump[key] = {
+                                    timestamp: val.timestamp,
+                                    mode: val.mode,
+                                    contents: val.contents ? Array.from(val.contents) : null
+                                };
+                            });
+                            resolve(dump);
+                        };
+                        tx.onerror = () => reject(new Error("Error reading save database."));
+                    };
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function restorePinnedSaveIfNeeded() {
+            try {
+                const raw = safeStorageGet("hk_persistent_idbfs");
+                if (!raw) return;
+                await writeDumpToIdbfs(JSON.parse(raw));
+            } catch (e) {}
+        }
+
+        async function bootHollowKnight() {
+            try {
+                await restorePinnedSaveIfNeeded();
+                if (!cachedDataBlob || !cachedWasmBlob) {
+                    const [dBlob, wBlob] = await Promise.all([
+                        getMergedBlob(getParts("Build/hktruffled.data", 1, 45), "hktruffled.data"),
+                        getMergedBlob(getParts("Build/hktruffled.wasm", 1, 2), "hktruffled.wasm"),
+                    ]);
+                    cachedDataBlob = dBlob;
+                    cachedWasmBlob = wBlob;
+                }
+
+                const dataUrl = URL.createObjectURL(cachedDataBlob);
+                const wasmurl = URL.createObjectURL(cachedWasmBlob);
+
+                var config = {
+                    dataUrl: dataUrl,
+                    frameworkUrl: "Build/hktruffled.framework.js",
+                    codeUrl: wasmurl,
+                    streamingAssetsUrl: "StreamingAssets",
+                    companyName: "Team Cherry & Truffled",
+                    productName: "Hollow Knight",
+                    productVersion: "1.1",
+                    devicePixelRatio: currentRenderScale,
+                    matchWebGLToCanvasSize: false
+                };
+
+                var container = document.querySelector("#unity-container");
+                container.hidden = false;
+                var canvas = document.querySelector("#unity-canvas");
+                var loadingBar = document.querySelector("#unity-loading-bar");
+                var progressBarFull = document.querySelector("#unity-progress-bar-full");
+
+                function resizeCanvas() {
+                    canvas.width = Math.floor(window.innerWidth * currentRenderScale);
+                    canvas.height = Math.floor(window.innerHeight * currentRenderScale);
+                    canvas.style.width = window.innerWidth + "px";
+                    canvas.style.height = window.innerHeight + "px";
+                }
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+
+                loadingBar.style.display = "block";
+                progressBarFull.style.width = "10%";
+
+                if (typeof createUnityInstance === "undefined") {
+                    await new Promise((resolve, reject) => {
+                        var script = document.createElement("script");
+                        script.src = "Build/hktruffled.loader.js";
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.body.appendChild(script);
+                    });
+                }
+
+                activeUnityInstance = await createUnityInstance(canvas, config, (progress) => {
+                    progressBarFull.style.width = 100 * progress + "%";
+                });
+
+                URL.revokeObjectURL(dataUrl);
+                URL.revokeObjectURL(wasmurl);
+                if (loadingText) loadingText.style.display = "none";
+                loadingBar.style.display = "none";
+                canvas.style.display = "block";
+            } catch (err) {
+                if (loadingText) {
+                    loadingText.style.display = "block";
+                    loadingText.style.fontSize = "22px";
+                    loadingText.textContent = "Load Error: " + err.message;
+                }
+            }
+        }
+
+        window.rebootUnityInPlace = async function() {
+            const statusEl = document.getElementById('hk-save-status');
+            statusEl.style.color = "#38bdf8";
+            statusEl.textContent = "Rebooting Unity...";
+            try {
+                if (activeUnityInstance && typeof activeUnityInstance.Quit === "function") {
+                    await activeUnityInstance.Quit();
+                    activeUnityInstance = null;
+                }
+            } catch (e) {}
+            const container = document.getElementById("unity-container");
+            const oldCanvas = document.getElementById("unity-canvas");
+            const newCanvas = document.createElement("canvas");
+            newCanvas.id = "unity-canvas";
+            container.replaceChild(newCanvas, oldCanvas);
+            await bootHollowKnight();
+            statusEl.style.color = "#4ade80";
+            statusEl.textContent = "✅ Game rebooted!";
+        };
+
+        bootHollowKnight();
+
+        function toggleHKFullscreen() {
+            const target = document.documentElement;
+            if (!document.fullscreenElement) {
+                if (target.requestFullscreen) {
+                    target.requestFullscreen().catch(() => showToast("⚠️ Fullscreen blocked by viewer."));
+                } else if (target.webkitRequestFullscreen) {
+                    target.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
+            }
+        }
+
+        function toggleSaveBar() {
+            const controls = document.getElementById("save-controls");
+            const panel = document.getElementById("hk-mod-panel");
+            const isHidden = controls.style.display === "none";
+            controls.style.display = isHidden ? "flex" : "none";
+            if (!isHidden) panel.style.display = "none";
+        }
+
+        // === TEXT SAVE CODE MODAL ===
+        window.openSaveCodeModal = function() {
+            document.getElementById("hk-code-modal").style.display = "block";
+        };
+
+        window.generateTextSaveCode = async function() {
+            const ta = document.getElementById("hk-code-textarea");
+            try {
+                const dump = await readDumpFromIdbfs();
+                const jsonStr = JSON.stringify(dump);
+                const bytes = new TextEncoder().encode(jsonStr);
+                let bin = "";
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                ta.value = "HK_SAVE_V1:" + btoa(bin);
+                ta.select();
+                showToast("✅ Save Code generated! Click Copy to Clipboard.");
+            } catch (err) {
+                showToast("⚠️ " + err.message);
+            }
+        };
+
+        window.copyTextSaveCode = function() {
+            const ta = document.getElementById("hk-code-textarea");
+            if (!ta.value.trim()) {
+                showToast("⚠️ Click 'Generate Save Code' first!");
+                return;
+            }
+            ta.select();
+            ta.setSelectionRange(0, 999999);
+            try {
+                document.execCommand("copy");
+                showToast("📋 Copied! Paste it into a Google Doc or Keep note to save forever.");
+            } catch (e) {
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(ta.value).then(() => {
+                        showToast("📋 Copied! Paste it into a Google Doc or Keep note.");
+                    }).catch(() => showToast("⚠️ Press Ctrl+C to copy the highlighted text."));
+                } else {
+                    showToast("⚠️ Press Ctrl+C to copy the highlighted text.");
+                }
+            }
+        };
+
+        window.loadTextSaveCode = async function() {
+            const raw = document.getElementById("hk-code-textarea").value.trim();
+            if (!raw) {
+                showToast("⚠️ Paste your save code into the box first!");
+                return;
+            }
+            try {
+                let dump;
+                if (raw.startsWith("HK_SAVE_V1:")) {
+                    const bin = atob(raw.slice("HK_SAVE_V1:".length));
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    dump = JSON.parse(new TextDecoder().decode(bytes));
+                } else {
+                    dump = JSON.parse(raw);
+                }
+                safeStorageSet("hk_persistent_idbfs", JSON.stringify(dump));
+                await writeDumpToIdbfs(dump);
+                document.getElementById("hk-code-modal").style.display = "none";
+                showToast("📥 Save loaded! Rebooting game...");
+                await rebootUnityInPlace();
+            } catch (err) {
+                showToast("❌ Invalid save code: " + err.message);
+            }
+        };
+
+        window.syncToLocalBackup = async function(silent = false) {
+            const statusEl = document.getElementById('hk-save-status');
+            try {
+                const dump = await readDumpFromIdbfs();
+                const saved = safeStorageSet("hk_persistent_idbfs", JSON.stringify(dump));
+                if (!silent) {
+                    statusEl.style.color = "#4ade80";
+                    statusEl.textContent = saved
+                        ? "💾 Save synced (" + new Date().toLocaleTimeString() + ")"
+                        : "⚠️ Browser storage sandboxed—use 📋 Save/Load Code!";
+                    showToast(saved ? "💾 Progress synced!" : "⚠️ Use 📋 Save/Load Code to copy your save text!");
+                }
+            } catch (e) {
+                if (!silent) showToast("⚠️ " + e.message);
+            }
+        };
+
+        window.manualSaveNow = () => syncToLocalBackup(false);
+        setInterval(() => syncToLocalBackup(true), 20000);
+
+        async function exportUnitySave() {
+            try {
+                const dump = await readDumpFromIdbfs();
+                const blob = new Blob([JSON.stringify(dump)], { type: "application/json" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = "hk_save_backup.json";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast("⬇️ Download triggered! (If sandboxed, use 📋 Save/Load Code instead)");
+            } catch (err) {
+                showToast("⚠️ " + err.message);
+            }
+        }
+
+        function importUnitySave(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const txt = e.target.result.trim();
+                    let dump;
+                    if (txt.startsWith("HK_SAVE_V1:")) {
+                        const bin = atob(txt.slice("HK_SAVE_V1:".length));
+                        const bytes = new Uint8Array(bin.length);
+                        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                        dump = JSON.parse(new TextDecoder().decode(bytes));
+                    } else {
+                        dump = JSON.parse(txt);
+                    }
+                    safeStorageSet("hk_persistent_idbfs", JSON.stringify(dump));
+                    await writeDumpToIdbfs(dump);
+                    showToast("⬆️ Save imported! Rebooting game...");
+                    await rebootUnityInPlace();
+                } catch (err) {
+                    showToast("❌ Invalid save file: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        // === AES-256 SAVE CODEC ===
+        const HK_KEY_STR = "UKu52ePUBwetZ9wNX88o54dnfKRu0T1l";
+        const CSHARP_HEADER = new Uint8Array([0, 1, 0, 0, 0, 255, 255, 255, 255, 1, 0, 0, 0, 0, 0, 0, 0, 6, 1, 0, 0, 0]);
+        const AES_SBOX = new Uint8Array([
+            99,124,119,123,242,107,111,197,48,1,103,43,254,215,171,118,
+            202,130,201,125,250,89,71,240,173,212,162,175,156,164,114,192,
+            183,253,147,38,54,63,247,204,52,165,229,241,113,216,49,21,
+            4,199,35,195,24,150,5,154,7,18,128,226,235,39,178,117,
+            9,131,44,26,27,110,90,160,82,59,214,179,41,227,47,132,
+            83,209,0,237,32,252,177,91,106,203,190,57,74,76,88,207,
+            208,239,170,251,67,77,51,133,69,249,2,127,80,60,159,168,
+            81,163,64,143,146,157,56,245,188,182,218,33,16,255,243,210,
+            205,12,19,236,95,151,68,23,196,167,126,61,100,93,25,115,
+            96,129,79,220,34,42,144,136,70,238,184,20,222,94,11,219,
+            224,50,58,10,73,6,36,92,194,211,172,98,145,149,228,121,
+            231,200,55,109,141,213,78,169,108,86,244,234,101,122,174,8,
+            186,120,37,46,28,166,180,198,232,221,116,31,75,189,139,138,
+            112,62,181,102,72,3,246,14,97,53,87,185,134,193,29,158,
+            225,248,152,17,105,217,142,148,155,30,135,233,206,85,40,223,
+            140,161,137,13,191,230,66,104,65,153,45,15,176,84,187,22
+        ]);
+        const AES_INV_SBOX = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) AES_INV_SBOX[AES_SBOX[i]] = i;
+        const RCON = [0,1,2,4,8,16,32,64,128,27,54];
+        function xtime(a) { return ((a << 1) ^ (((a >> 7) & 1) * 0x1b)) & 0xff; }
+        function gmul(a, b) {
+            let p = 0;
+            for (let i = 0; i < 8; i++) {
+                if (b & 1) p ^= a;
+                a = xtime(a);
+                b >>= 1;
+            }
+            return p;
+        }
+        function expandKey256(keyBytes) {
+            const w = new Uint8Array(240);
+            w.set(keyBytes);
+            let bytesGen = 32, rconIdx = 1, temp = new Uint8Array(4);
+            while (bytesGen < 240) {
+                for (let i = 0; i < 4; i++) temp[i] = w[bytesGen - 4 + i];
+                if (bytesGen % 32 === 0) {
+                    const t = temp[0];
+                    temp[0] = AES_SBOX[temp[1]] ^ RCON[rconIdx++];
+                    temp[1] = AES_SBOX[temp[2]];
+                    temp[2] = AES_SBOX[temp[3]];
+                    temp[3] = AES_SBOX[t];
+                } else if (bytesGen % 32 === 16) {
+                    for (let i = 0; i < 4; i++) temp[i] = AES_SBOX[temp[i]];
+                }
+                for (let i = 0; i < 4; i++) {
+                    w[bytesGen] = w[bytesGen - 32] ^ temp[i];
+                    bytesGen++;
+                }
+            }
+            return w;
+        }
+        const HK_ROUND_KEYS = expandKey256(new TextEncoder().encode(HK_KEY_STR));
+
+        function aesEncryptBlock(block, rk) {
+            const s = new Uint8Array(block);
+            const addRK = (r) => { for (let i = 0; i < 16; i++) s[i] ^= rk[r * 16 + i]; };
+            addRK(0);
+            for (let r = 1; r <= 14; r++) {
+                for (let i = 0; i < 16; i++) s[i] = AES_SBOX[s[i]];
+                let t = s[1]; s[1] = s[5]; s[5] = s[9]; s[9] = s[13]; s[13] = t;
+                t = s[2]; s[2] = s[10]; s[10] = t; t = s[6]; s[6] = s[14]; s[14] = t;
+                t = s[15]; s[15] = s[11]; s[11] = s[7]; s[7] = s[3]; s[3] = t;
+                if (r < 14) {
+                    for (let c = 0; c < 4; c++) {
+                        const i = c * 4, a0 = s[i], a1 = s[i+1], a2 = s[i+2], a3 = s[i+3];
+                        s[i]   = gmul(a0,2)^gmul(a1,3)^a2^a3;
+                        s[i+1] = a0^gmul(a1,2)^gmul(a2,3)^a3;
+                        s[i+2] = a0^a1^gmul(a2,2)^gmul(a3,3);
+                        s[i+3] = gmul(a0,3)^a1^a2^gmul(a3,2);
+                    }
+                }
+                addRK(r);
+            }
+            return s;
+        }
+        function aesDecryptBlock(block, rk) {
+            const s = new Uint8Array(block);
+            const addRK = (r) => { for (let i = 0; i < 16; i++) s[i] ^= rk[r * 16 + i]; };
+            addRK(14);
+            for (let r = 13; r >= 0; r--) {
+                let t = s[13]; s[13] = s[9]; s[9] = s[5]; s[5] = s[1]; s[1] = t;
+                t = s[2]; s[2] = s[10]; s[10] = t; t = s[6]; s[6] = s[14]; s[14] = t;
+                t = s[3]; s[3] = s[7]; s[7] = s[11]; s[11] = s[15]; s[15] = t;
+                for (let i = 0; i < 16; i++) s[i] = AES_INV_SBOX[s[i]];
+                addRK(r);
+                if (r > 0) {
+                    for (let c = 0; c < 4; c++) {
+                        const i = c * 4, a0 = s[i], a1 = s[i+1], a2 = s[i+2], a3 = s[i+3];
+                        s[i]   = gmul(a0,14)^gmul(a1,11)^gmul(a2,13)^gmul(a3,9);
+                        s[i+1] = gmul(a0,9)^gmul(a1,14)^gmul(a2,11)^gmul(a3,13);
+                        s[i+2] = gmul(a0,13)^gmul(a1,9)^gmul(a2,14)^gmul(a3,11);
+                        s[i+3] = gmul(a0,11)^gmul(a1,13)^gmul(a2,9)^gmul(a3,14);
+                    }
+                }
+            }
+            return s;
+        }
+
+        function decodeHKSaveBytes(rawBytes) {
+            const asText = new TextDecoder().decode(rawBytes);
+            if (asText.trim().startsWith('{')) return { mode: 'plain', json: JSON.parse(asText) };
+            let offset = 22;
+            while (offset < rawBytes.length && (rawBytes[offset] & 0x80) !== 0) offset++;
+            offset++;
+            let end = rawBytes.length;
+            if (rawBytes[end - 1] === 11) end--;
+            const b64Str = new TextDecoder().decode(rawBytes.slice(offset, end));
+            const binStr = atob(b64Str);
+            const encBytes = new Uint8Array(binStr.length);
+            for (let i = 0; i < binStr.length; i++) encBytes[i] = binStr.charCodeAt(i);
+            const decBytes = new Uint8Array(encBytes.length);
+            for (let i = 0; i < encBytes.length; i += 16) {
+                decBytes.set(aesDecryptBlock(encBytes.slice(i, i + 16), HK_ROUND_KEYS), i);
+            }
+            const pad = decBytes[decBytes.length - 1];
+            const unpadded = decBytes.slice(0, decBytes.length - pad);
+            return { mode: 'encrypted', json: JSON.parse(new TextDecoder().decode(unpadded)) };
+        }
+
+        function encodeHKSaveBytes(decodedObj) {
+            const jsonStr = JSON.stringify(decodedObj.json);
+            if (decodedObj.mode === 'plain') return new TextEncoder().encode(jsonStr);
+            const plainBytes = new TextEncoder().encode(jsonStr);
+            const pad = 16 - (plainBytes.length % 16);
+            const padded = new Uint8Array(plainBytes.length + pad);
+            padded.set(plainBytes);
+            padded.fill(pad, plainBytes.length);
+            const encBytes = new Uint8Array(padded.length);
+            for (let i = 0; i < padded.length; i += 16) {
+                encBytes.set(aesEncryptBlock(padded.slice(i, i + 16), HK_ROUND_KEYS), i);
+            }
+            let binStr = "";
+            for (let i = 0; i < encBytes.length; i++) binStr += String.fromCharCode(encBytes[i]);
+            const b64Bytes = new TextEncoder().encode(btoa(binStr));
+            const lenBytes = [];
+            let len = b64Bytes.length;
+            while (len >= 0x80) {
+                lenBytes.push((len & 0x7f) | 0x80);
+                len >>= 7;
+            }
+            lenBytes.push(len);
+            const out = new Uint8Array(CSHARP_HEADER.length + lenBytes.length + b64Bytes.length + 1);
+            out.set(CSHARP_HEADER, 0);
+            out.set(lenBytes, CSHARP_HEADER.length);
+            out.set(b64Bytes, CSHARP_HEADER.length + lenBytes.length);
+            out[out.length - 1] = 11;
+            return out;
+        }
+
+        // === NATIVE UNITY PLAYERPREFS KEYBIND INJECTOR ===
+        const MY_SCREENSHOT_KEYBINDS = {
+            KeyUp: "W",
+            KeyDown: "S",
+            KeyLeft: "A",
+            KeyRight: "D",
+            KeyJump: "Space",
+            KeyQuickMap: "Tab",
+            KeyAttack: "Z",
+            KeySuperDash: "R",
+            KeyDash: "E",
+            KeyDreamNail: "X",
+            KeyCast: "Q",
+            KeyQuickCast: "F",
+            KeyInventory: "I"
+        };
+
+        window.applyMyCustomControls = function(notifyUser = false) {
+            try {
+                const prefixes = [
+                    "",
+                    "Team Cherry & Truffled.Hollow Knight.",
+                    "Team Cherry.Hollow Knight.",
+                    "Hollow Knight."
+                ];
+
+                const existingKeys = [];
+                try {
+                    for (let i = 0; i < window.localStorage.length; i++) {
+                        existingKeys.push(window.localStorage.key(i));
+                    }
+                } catch (e) {}
+
+                for (const [action, keyName] of Object.entries(MY_SCREENSHOT_KEYBINDS)) {
+                    for (const pref of prefixes) {
+                        safeStorageSet(pref + action, keyName);
+                    }
+                    for (const k of existingKeys) {
+                        if (k && (k.endsWith("." + action) || k === action)) {
+                            safeStorageSet(k, keyName);
+                        }
+                    }
+                }
+
+                if (!window._hkTabGuardInstalled) {
+                    window._hkTabGuardInstalled = true;
+                    window.addEventListener("keydown", (e) => {
+                        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+                        if (e.code === "Tab" || e.code === "Space") {
+                            e.preventDefault();
+                        }
+                    }, true);
+                }
+
+                if (notifyUser) {
+                    showToast("🎮 Applied your WASD + Space/Z/E/Q/R/X/F/Tab/I controls!");
+                }
+            } catch (e) {}
+        };
+        window.applyMyCustomControls(false);
+
+        // === MOD SUITE ===
+        (function() {
+            const panel = document.getElementById('hk-mod-panel');
+            const toggleBtn = document.getElementById('hk-mod-toggle');
+            function togglePanel() {
+                panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            }
+            toggleBtn.addEventListener('click', togglePanel);
+
+            // Timer
+            const hud = document.getElementById('hk-timer-hud');
+            let timerRunning = false, startTime = 0, elapsed = 0, timerRAF;
+            function formatTime(ms) {
+                const totalSec = Math.floor(ms / 1000);
+                const mins = Math.floor(totalSec / 60).toString().padStart(2, '0');
+                const secs = (totalSec % 60).toString().padStart(2, '0');
+                const cs = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
+                return `${mins}:${secs}.${cs}`;
+            }
+            function updateTimer() {
+                if (!timerRunning) return;
+                hud.textContent = formatTime(elapsed + (Date.now() - startTime));
+                timerRAF = requestAnimationFrame(updateTimer);
+            }
+            function startPauseTimer() {
+                hud.style.display = 'block';
+                if (timerRunning) {
+                    elapsed += Date.now() - startTime;
+                    timerRunning = false;
+                    cancelAnimationFrame(timerRAF);
+                } else {
+                    startTime = Date.now();
+                    timerRunning = true;
+                    updateTimer();
+                }
+            }
+            function resetTimer() {
+                timerRunning = false;
+                cancelAnimationFrame(timerRAF);
+                elapsed = 0;
+                hud.textContent = "00:00.00";
+            }
+            document.getElementById('hk-t-toggle').onclick = () => {
+                hud.style.display = hud.style.display === 'block' ? 'none' : 'block';
+            };
+            document.getElementById('hk-t-start').onclick = startPauseTimer;
+            document.getElementById('hk-t-reset').onclick = resetTimer;
+
+            // Timescale
+            const nativeNow = performance.now.bind(performance);
+            let hkSpeed = 1.0, baseReal = 0, baseVirtual = 0;
+            window.setHKSpeed = function(spd) {
+                if (spd === 1.0) {
+                    hkSpeed = 1.0;
+                    performance.now = nativeNow;
+                } else {
+                    const r = nativeNow();
+                    if (hkSpeed === 1.0) {
+                        baseReal = r; baseVirtual = r;
+                        performance.now = function() {
+                            return baseVirtual + (nativeNow() - baseReal) * hkSpeed;
+                        };
+                    } else {
+                        baseVirtual = baseVirtual + (r - baseReal) * hkSpeed;
+                        baseReal = r;
+                    }
+                    hkSpeed = spd;
+                }
+                document.getElementById('hk-speed-val').textContent = spd.toFixed(1) + 'x';
+            };
+
+            const statusEl = document.getElementById('hk-save-status');
+
+            window.deleteCorruptedSlot1 = function() {
+                const req = indexedDB.open('/idbfs');
+                req.onsuccess = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('FILE_DATA')) return;
+                    const tx = db.transaction(['FILE_DATA'], 'readwrite');
+                    const store = tx.objectStore('FILE_DATA');
+                    const cursorReq = store.openCursor();
+                    cursorReq.onsuccess = (ev) => {
+                        const cursor = ev.target.result;
+                        if (cursor) {
+                            if (cursor.key.includes('user1')) cursor.delete();
+                            cursor.continue();
+                        } else {
+                            safeStorageRemove("hk_persistent_idbfs");
+                            statusEl.style.color = "#4ade80";
+                            statusEl.textContent = "✅ Slot 1 wiped! Click Reboot Game.";
+                        }
+                    };
+                };
+            };
+
+            window.unlockGameModes = function(silent = false) {
+                const modeKeys = [
+                    "godseekerModeUnlocked",
+                    "bossRushModeUnlocked",
+                    "permadeathModeUnlocked",
+                    "unlockedBossRush"
+                ];
+                try {
+                    for (let i = 0; i < window.localStorage.length; i++) {
+                        const k = window.localStorage.key(i);
+                        if (k && (k.includes("Team Cherry") || k.includes("Hollow Knight"))) {
+                            const prefix = k.substring(0, k.lastIndexOf('/') + 1);
+                            if (prefix) modeKeys.forEach(mk => safeStorageSet(prefix + mk, "1"));
+                        }
+                    }
+                    ["/idbfs/Team Cherry/Hollow Knight/", "Team Cherry/Hollow Knight/", ""].forEach(p => {
+                        modeKeys.forEach(mk => safeStorageSet(p + mk, "1"));
+                    });
+                } catch (e) {}
+
+                const req = indexedDB.open('/idbfs');
+                req.onerror = () => { if (!silent) { statusEl.style.color = "#f87171"; statusEl.textContent = "Could not open /idbfs."; } };
+                req.onsuccess = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('FILE_DATA')) return;
+                    const tx = db.transaction(['FILE_DATA'], 'readwrite');
+                    const store = tx.objectStore('FILE_DATA');
+                    const cursorReq = store.openCursor();
+                    let foundShared = false;
+                    let sampleDirPrefix = "";
+                    let sampleMode = 33206;
+
+                    cursorReq.onsuccess = (ev) => {
+                        const cursor = ev.target.result;
+                        if (cursor) {
+                            if (cursor.key.includes('/')) {
+                                sampleDirPrefix = cursor.key.substring(0, cursor.key.lastIndexOf('/') + 1);
+                            }
+                            if (cursor.key.endsWith('shared.dat')) {
+                                foundShared = true;
+                                try {
+                                    const decoded = decodeHKSaveBytes(cursor.value.contents);
+                                    const sd = decoded.json;
+                                    sd.godseekerModeUnlocked = true;
+                                    sd.bossRushModeUnlocked = true;
+                                    sd.permadeathModeUnlocked = true;
+                                    sd.unlockedBossRush = true;
+                                    cursor.value.contents = encodeHKSaveBytes(decoded);
+                                    cursor.update(cursor.value);
+                                } catch (err) {}
+                            }
+                            cursor.continue();
+                        } else {
+                            if (!foundShared && sampleDirPrefix) {
+                                const newSharedBytes = encodeHKSaveBytes({
+                                    mode: 'encrypted',
+                                    json: {
+                                        godseekerModeUnlocked: true,
+                                        bossRushModeUnlocked: true,
+                                        permadeathModeUnlocked: true
+                                    }
+                                });
+                                store.put({
+                                    timestamp: new Date(),
+                                    mode: sampleMode,
+                                    contents: newSharedBytes
+                                }, sampleDirPrefix + 'shared.dat');
+                            }
+                            syncToLocalBackup(true);
+                            if (!silent) {
+                                statusEl.style.color = "#4ade80";
+                                statusEl.textContent = "⚡ Godseeker Mode unlocked! Click 'Reboot Game' & start a New Game.";
+                            }
+                        }
+                    };
+                };
+            };
+
+            function modifyHKSave(mutatorFn, readOnly = false) {
+                const req = indexedDB.open('/idbfs');
+                req.onerror = () => { statusEl.style.color = "#f87171"; statusEl.textContent = "Could not open /idbfs."; };
+                req.onsuccess = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('FILE_DATA')) {
+                        statusEl.style.color = "#f87171";
+                        statusEl.textContent = "No save found yet! Start Slot 1 & rest at a bench first.";
+                        return;
+                    }
+                    const tx = db.transaction(['FILE_DATA'], readOnly ? 'readonly' : 'readwrite');
+                    const store = tx.objectStore('FILE_DATA');
+                    const cursorReq = store.openCursor();
+                    let found = false;
+                    cursorReq.onsuccess = (ev) => {
+                        const cursor = ev.target.result;
+                        if (cursor) {
+                            if (cursor.key.endsWith('user1.dat')) {
+                                found = true;
+                                try {
+                                    const decoded = decodeHKSaveBytes(cursor.value.contents);
+                                    mutatorFn(decoded.json);
+                                    if (!readOnly) {
+                                        const reencoded = encodeHKSaveBytes(decoded);
+                                        decodeHKSaveBytes(reencoded);
+                                        cursor.value.contents = reencoded;
+                                        cursor.update(cursor.value);
+                                    }
+                                    statusEl.style.color = "#4ade80";
+                                } catch (err) {
+                                    statusEl.style.color = "#f87171";
+                                    statusEl.textContent = "Error: " + err.message;
+                                }
+                            }
+                            cursor.continue();
+                        } else {
+                            if (!found) {
+                                statusEl.style.color = "#f87171";
+                                statusEl.textContent = "Slot 1 (user1.dat) not found—rest at a bench first!";
+                            } else if (!readOnly) {
+                                syncToLocalBackup(true);
+                            }
+                        }
+                    };
+                };
+            }
+
+            function applyMaxStats(pd) {
+                pd.health = 9; pd.maxHealth = 9; pd.maxHealthBase = 9;
+                pd.MPCharge = 99; pd.maxMP = 99; pd.MPReserve = 99; pd.MPReserveMax = 99;
+            }
+
+            function applyMovementAndSpells(pd) {
+                pd.hasDash = true; pd.canDash = true;
+                pd.hasShadowDash = true; pd.canShadowDash = true;
+                pd.hasWalljump = true; pd.canWallJump = true;
+                pd.hasSuperDash = true; pd.canSuperDash = true;
+                pd.hasDoubleJump = true; pd.hasAcidArmour = true;
+                pd.hasLantern = true; pd.hasTramPass = true;
+                pd.hasCityKey = true; pd.hasLoveKey = true;
+                pd.hasWhiteKey = true; pd.hasWaterwaysKey = true;
+                pd.hasKingsBrand = true; pd.hasDreamNail = true;
+                pd.dreamNailUpgraded = true;
+                pd.fireballLevel = 2; pd.quakeLevel = 2; pd.screamLevel = 2;
+            }
+
+            function applyCharms(pd) {
+                for (let i = 1; i <= 40; i++) {
+                    pd['gotCharm_' + i] = true;
+                    pd['newCharm_' + i] = false;
+                }
+                pd.charmSlots = 11; pd.hasCharm = true; pd.salubraBlessing = true;
+                pd.royalCharmState = 4;
+                pd.fragileHealth_unbreakable = true;
+                pd.fragileGreed_unbreakable = true;
+                pd.fragileStrength_unbreakable = true;
+            }
+
+            function applyMapsAndStags(pd) {
+                pd.hasMap = true; pd.hasQuill = true; pd.mapAllRooms = true;
+                pd.mapDirtmouth = true; pd.mapCrossroads = true; pd.mapGreenpath = true;
+                pd.mapFogCanyon = true; pd.mapRoyalGardens = true; pd.mapFungalWastes = true;
+                pd.mapCity = true; pd.mapWaterways = true; pd.mapMines = true;
+                pd.mapDeepnest = true; pd.mapCliffs = true; pd.mapOutskirts = true;
+                pd.mapRestingGrounds = true; pd.mapAbyss = true;
+                pd.openedTown = true; pd.openedCrossroads = true; pd.openedGreenpath = true;
+                pd.openedFungalWastes = true; pd.openedRuins1 = true; pd.openedRuins2 = true;
+                pd.openedDeepnest = true; pd.openedRestingGrounds = true; pd.openedRoyalGardens = true;
+                pd.openedHiddenStation = true; pd.openedStagNest = true;
+            }
+
+            function applyGodhomeAndBosses(pd) {
+                pd.hasGodfinder = true;
+                pd.unlockedBossScenes = true;
+                pd.godseekerUnlocked = true;
+
+                const bossFlags = [
+                    "killedFalseKnight", "falseKnightDefeated", "falseKnightDreamDefeated",
+                    "killedGruzMother", "gruzMotherDefeated", "killedVengefly", "vengeflyDefeated",
+                    "killedHornet", "hornet1Defeated", "hornetOutskirtsDefeated",
+                    "killedMawlek", "mawlekDefeated", "killedMantisLord", "defeatedMantisLords",
+                    "killedMegaMossCharger", "megaMossChargerDefeated",
+                    "killedSoulMaster", "mageLordDefeated", "mageLordDreamDefeated",
+                    "killedDungDefender", "dungDefenderDefeated", "whiteDefenderDefeated",
+                    "killedFlukeMother", "flukeMotherDefeated",
+                    "killedCrystalGuardian", "defeatedCrystalGuardian", "defeatedCrystalGuardian2",
+                    "killedBrokenVessel", "infectedKnightDefeated", "infectedKnightDreamDefeated",
+                    "killedMimicSpider", "noskDefeated", "killedDungKnight",
+                    "killedTraitorLord", "traitorLordDefeated", "killedUumuu", "megaJellyfishDefeated",
+                    "killedWatcherKnight", "watcherKnightsDefeated", "killedCollector", "collectorDefeated",
+                    "killedGodTamer", "lobsterLancerDefeated",
+                    "killedGrimm", "grimmDefeated", "killedNightmareGrimm", "nightmareGrimmDefeated",
+                    "killedGreyPrince", "greyPrinceDefeated", "killedHiveKnight", "hiveKnightDefeated",
+                    "killedZote", "killedOblobble", "oblobblesDefeated",
+                    "killedNailBros", "killedPaintmaster", "killedNailsage",
+                    "killedHollowKnight", "killedRadiance", "killedHollowKnightPrime",
+                    "killedGhostAladar", "aladarDefeated", "killedGhostXero", "xeroDefeated",
+                    "killedGhostHu", "huDefeated", "killedGhostMarmu", "marmuDefeated",
+                    "killedGhostNoEyes", "noEyesDefeated", "killedGhostGalien", "galienDefeated",
+                    "killedGhostMarkoth", "markothDefeated",
+                    "lurienDefeated", "hegemolDefeated", "monomonDefeated",
+                    "maskBrokenLurien", "maskBrokenHegemol", "maskBrokenMonomon",
+                    "hornetFountainEncounter", "mothDeparted",
+                    "colosseumBronzeCompleted", "colosseumSilverCompleted", "colosseumGoldCompleted",
+                    "foughtGrimm", "foughtNightmareGrimm", "defeatedNightmareGrimm",
+                    "killedWhiteDefender", "killedGreyPrinceZote", "greyPrinceZoteDefeated",
+                    "killedSistersOfBattle", "killedWingedNosk", "killedPureVessel", "killedAbsoluteRadiance"
+                ];
+                bossFlags.forEach(flag => { pd[flag] = true; });
+                pd.guardiansDefeated = 3;
+                pd.crossroadsInfected = true;
+
+                // Unlock every Hall of Gods boss statue so all bosses can be fought immediately
+                const statueNames = [
+                    "GruzMother", "Vengefly", "BroodingMawlek", "FalseKnight", "FailedChampion",
+                    "Hornet1", "Hornet2", "MegaMossCharger", "Flukemarm", "MantisLords",
+                    "Oblobbles", "HiveKnight", "BrokenVessel", "LostKin", "Nosk",
+                    "NoskHornet", "Collector", "GodTamer", "CrystalGuardian", "EnragedGuardian",
+                    "Uumuu", "TraitorLord", "GreyPrince", "SoulMaster", "SoulTyrant",
+                    "DungDefender", "WhiteDefender", "WatcherKnights", "NoEyes", "Marmu",
+                    "Galien", "Markoth", "Xero", "Gorb", "ElderHu",
+                    "OroMato", "PaintmasterSheo", "NailsageSly", "PureVessel", "Grimm",
+                    "NightmareGrimm", "HollowKnight", "Radiance", "Zote"
+                ];
+                const statueState = {
+                    isUnlocked: true,
+                    hasBeenSeen: true,
+                    completedTier1: false,
+                    completedTier2: false,
+                    completedTier3: false,
+                    seenTier3Unlock: true,
+                    usingAltVersion: false
+                };
+                statueNames.forEach(name => {
+                    pd["statueState" + name] = { ...statueState };
+                });
+
+                for (const key of Object.keys(pd)) {
+                    if (typeof pd[key] === "boolean" && (key.startsWith("killed") || key.endsWith("Defeated") || key.startsWith("fought"))) {
+                        pd[key] = true;
+                    }
+                    if (key.startsWith("statueState") && pd[key] && typeof pd[key] === "object") {
+                        pd[key].isUnlocked = true;
+                        pd[key].hasBeenSeen = true;
+                    }
+                }
+
+                const doorTemplate = {
+                    canUnlock: true, unlocked: true, completed: true,
+                    allBindings: false, noHits: false,
+                    boundNail: false, boundShell: false, boundCharms: false, boundSoul: false
+                };
+                pd.bossDoorStateTier1 = { ...doorTemplate };
+                pd.bossDoorStateTier2 = { ...doorTemplate };
+                pd.bossDoorStateTier3 = { ...doorTemplate };
+                pd.bossDoorStateTier4 = { ...doorTemplate };
+                pd.bossDoorStateTier5 = { ...doorTemplate, completed: false };
+                pd.finalBossDoorUnlocked = true;
+            }
+
+            window.convertSlot1ToGodseeker = () => {
+                unlockGameModes(true);
+                modifyHKSave((data) => {
+                    const pd = data.playerData || data;
+                    applyMaxStats(pd);
+                    applyMovementAndSpells(pd);
+                    applyCharms(pd);
+                    applyMapsAndStags(pd);
+                    applyGodhomeAndBosses(pd);
+                    pd.nailDamage = 21; pd.nailSmithUpgrades = 4;
+                    pd.hasNailArt = true; pd.hasCyclone = true;
+                    pd.hasDashSlash = true; pd.hasUpwardSlash = true;
+                    pd.geo = 99999; pd.dreamOrbs = 3000;
+                    pd.simpleKeys = 4; pd.rancidEggs = 20; pd.paleOre = 6;
+                    pd.bossRushMode = true;
+                    pd.respawnScene = "GG_Atrium";
+                    pd.respawnMarkerName = "RestBench";
+                    pd.mapZone = 29;
+                    statusEl.textContent = "🏛️ Slot 1 converted to GODSEEKER + ALL CHARMS, ABILITIES, MAPS & P1–P5! Click 'Reboot Game'!";
+                });
+            };
+
+            window.unlockEverything = () => {
+                unlockGameModes(true);
+                modifyHKSave((data) => {
+                    const pd = data.playerData || data;
+                    applyMaxStats(pd);
+                    applyMovementAndSpells(pd);
+                    applyCharms(pd);
+                    applyMapsAndStags(pd);
+                    applyGodhomeAndBosses(pd);
+                    pd.nailDamage = 21; pd.nailSmithUpgrades = 4;
+                    pd.hasNailArt = true; pd.hasCyclone = true;
+                    pd.hasDashSlash = true; pd.hasUpwardSlash = true;
+                    pd.geo = 99999; pd.dreamOrbs = 3000;
+                    pd.simpleKeys = 4; pd.rancidEggs = 20; pd.paleOre = 6;
+                    pd.bossRushMode = true;
+                    pd.respawnScene = "GG_Atrium";
+                    pd.respawnMarkerName = "RestBench";
+                    pd.mapZone = 29;
+                    statusEl.textContent = "👑 EVERYTHING + GODSEEKER MODE & P1–P5 UNLOCKED! Click 'Reboot Game'!";
+                });
+            };
+
+            window.cheatMovementAndSpells = () => modifyHKSave((data) => {
+                applyMovementAndSpells(data.playerData || data);
+                statusEl.textContent = "✅ All Movement, Keys, Dream Nail & Shade Spells saved! Click Reboot Game.";
+            });
+
+            window.unlockAllCharms = () => modifyHKSave((data) => {
+                applyCharms(data.playerData || data);
+                statusEl.textContent = "✅ All 40 Charms, Void Heart & 11 Notches saved! Click Reboot Game.";
+            });
+
+            window.cheatMapsAndStags = () => modifyHKSave((data) => {
+                applyMapsAndStags(data.playerData || data);
+                statusEl.textContent = "✅ All Maps, Quill & Stag Stations saved! Click Reboot Game.";
+            });
+
+            window.cheatMaxStats = () => modifyHKSave((data) => {
+                applyMaxStats(data.playerData || data);
+                statusEl.textContent = "✅ Max Masks (9) + All SOUL Vessels saved! Click Reboot Game.";
+            });
+
+            window.cheatNailUpgrade = (dmg) => modifyHKSave((data) => {
+                const pd = data.playerData || data;
+                pd.nailDamage = dmg; pd.nailSmithUpgrades = 4;
+                pd.hasNailArt = true; pd.hasCyclone = true;
+                pd.hasDashSlash = true; pd.hasUpwardSlash = true;
+                statusEl.textContent = `✅ Nail Damage (${dmg}) + All Nail Arts saved! Click Reboot Game.`;
+            });
+
+            window.addHKGeo = (amt) => modifyHKSave((data) => {
+                const pd = data.playerData || data;
+                pd.geo = (pd.geo || 0) + amt;
+                pd.dreamOrbs = (pd.dreamOrbs || 0) + 3000;
+                statusEl.textContent = `✅ +${amt} Geo & +3000 Essence saved! Click Reboot Game.`;
+            });
+
+            window.skipDreamersAndCutscenes = () => modifyHKSave((data) => {
+                const pd = data.playerData || data;
+                pd.lurienDefeated = true;
+                pd.hegemolDefeated = true;
+                pd.monomonDefeated = true;
+                pd.maskBrokenLurien = true;
+                pd.maskBrokenHegemol = true;
+                pd.maskBrokenMonomon = true;
+                pd.guardiansDefeated = 3;
+                pd.crossroadsInfected = true;
+                pd.hornetFountainEncounter = true;
+                pd.mothDeparted = true;
+                pd.visitedDirtmouth = true;
+                pd.respawnScene = "Town";
+                pd.respawnMarkerName = "RestBench";
+                pd.mapZone = 2;
+                statusEl.textContent = "👁️ All 3 Dreamer Seals broken & Black Egg Temple opened! Click 'Reboot Game'!";
+            });
+
+            window.inspectHKSave = () => modifyHKSave((data) => {
+                const pd = data.playerData || data;
+                statusEl.textContent =
+                    `Completion: ${pd.completionPercentage ?? '?'}% | Godseeker: ${pd.bossRushMode ?? false}\n` +
+                    `Masks: ${pd.maxHealth ?? 5} | Nail Dmg: ${pd.nailDamage ?? 5} | Room: ${pd.respawnScene ?? '?'}`;
+            }, true);
+
+            // Keybind Remapper
+            const keyMap = {};
+            window.addKeyRemap = function() {
+                const from = document.getElementById('hk-bind-from').value.toLowerCase();
+                const to = document.getElementById('hk-bind-to').value.toLowerCase();
+                if (!from || !to) return;
+                keyMap[from] = to;
+                document.getElementById('hk-bind-list').textContent =
+                    "Active remaps: " + Object.entries(keyMap).map(([k, v]) => `${k}→${v}`).join(', ');
+            };
+
+            ['keydown', 'keyup'].forEach(evtType => {
+                window.addEventListener(evtType, (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                    if (evtType === 'keydown') {
+                        if (e.key === 'm' || e.key === 'M') { togglePanel(); return; }
+                        if (e.key === 'F8') { e.preventDefault(); startPauseTimer(); return; }
+                        if (e.key === 'F9') { e.preventDefault(); resetTimer(); return; }
+                    }
+                    const mapped = keyMap[e.key.toLowerCase()];
+                    if (mapped && !e.isTrustedProxy) {
+                        e.stopImmediatePropagation();
+                        const cloned = new KeyboardEvent(evtType, {
+                            key: mapped,
+                            code: 'Key' + mapped.toUpperCase(),
+                            keyCode: mapped.toUpperCase().charCodeAt(0),
+                            which: mapped.toUpperCase().charCodeAt(0),
+                            bubbles: true
+                        });
+                        cloned.isTrustedProxy = true;
+                        e.target.dispatchEvent(cloned);
+                    }
+                }, true);
+            });
+        })();
+    </script>
+</body>
+
+</html>
